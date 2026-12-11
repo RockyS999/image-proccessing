@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>NoteCheck — Currency Image Screening</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="NoteCheck home">
+      <span class="brand-mark" aria-hidden="true">N</span><span>NoteCheck</span>
+    </a>
+    <nav class="topbar-nav" aria-label="Main navigation">
+      <a href="{{ url_for('guide') }}">How it works</a>
+      <span class="local-badge"><span aria-hidden="true"></span> Runs on this device</span>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow">IMAGE-BASED CURRENCY SCREENING</p>
+      <h1>A closer look at<br><span>every detail.</span></h1>
+      <p class="intro-copy">Enhance a note image and compare its visual features against reference notes you trust.</p>
+      <div class="intro-points" aria-label="App highlights">
+        <span><span aria-hidden="true">✓</span> No account required</span>
+        <span><span aria-hidden="true">✓</span> Images stay on this device</span>
+        <span><span aria-hidden="true">✓</span> Compare with your references</span>
+      </div>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="flash-list" aria-live="polite">
+          {% for category, message in messages %}
+            <p class="flash {{ category }}">{{ message }}</p>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    <section class="workflow" id="workflow" aria-label="Currency note analysis">
+      <form class="panel workflow-form" action="{{ url_for('post_index') }}" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+        <div class="section-heading">
+          <div class="step">01</div>
+          <div><h2>Choose note details</h2><p>References are matched within this currency and denomination</p></div>
+        </div>
+        <div class="metadata-fields">
+          <label>Currency
+            <select name="currency_code" required>
+              {% for code, name in currencies.items() %}
+                <option value="{{ code }}" {% if form_values.currency_code == code %}selected{% endif %}>{{ code }} — {{ name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Currency code or name (for Other)
+            <input type="text" name="currency_name" maxlength="32" value="{{ form_values.currency_name }}" placeholder="e.g. JPY">
+          </label>
+          <label class="denomination-field">Denomination
+            <input type="text" name="denomination" list="denomination-options" maxlength="24" required value="{{ form_values.denomination }}" placeholder="e.g. ₹500 or $20">
+            <datalist id="denomination-options">
+              {% for values in denominations.values() %}
+                {% for value in values %}
+                  <option value="{{ value }}">
+                {% endfor %}
+              {% endfor %}
+            </datalist>
+          </label>
+        </div>
+
+        <div class="upload-section">
+          <label for="note-image"><strong>02 · Note image to screen</strong><span>Image file · maximum 20 MB</span></label>
+          <input id="note-image" name="note_image" type="file" accept="image/*">
+        </div>
+
+        <div class="reference-heading" id="reference-sets">
+          <div class="step">03</div>
+          <div><h2>Add reference images</h2><p>Select images or drag files onto the upload controls</p></div>
+        </div>
+        <div class="reference-columns">
+          <label class="reference-upload genuine">
+            <strong><span class="status-dot"></span> Genuine references</strong>
+            <input name="genuine_images[]" type="file" accept="image/*" multiple>
+            <span class="file-hint">Choose or drop genuine images · max 20 MB each</span>
+          </label>
+          <label class="reference-upload counterfeit">
+            <strong><span class="status-dot"></span> Counterfeit references <span class="optional">Optional</span></strong>
+            <input name="counterfeit_images[]" type="file" accept="image/*" multiple>
+            <span class="file-hint">Choose or drop counterfeit images · max 20 MB each</span>
+          </label>
+        </div>
+
+        <label class="saved-set-label" for="saved-set-id">Saved reference set on this device</label>
+        <select class="saved-set-select" id="saved-set-id" name="saved_set_id">
+          <option value="">Use uploaded reference images</option>
+          {% for collection in matching_collections %}
+            <option value="{{ collection.id }}" {% if form_values.saved_set_id == collection.id %}selected{% endif %}>
+              {{ collection.saved_at }} · {{ collection['items']|length }} reference image(s)
+            </option>
+          {% endfor %}
+        </select>
+        <p class="reference-tip">When a saved set is selected, its images are used unless you upload new references in that category.</p>
+        <div class="form-actions">
+          <button class="analyze-button" type="submit" name="action" value="analyze">Analyze note <span aria-hidden="true">→</span></button>
+          <button class="quiet-button" type="submit" name="action" value="save">Save uploaded references</button>
+        </div>
+      </form>
+
+      <aside class="panel guidance-panel">
+        <div class="section-heading">
+          <div class="step">i</div>
+          <div><h2>For a useful comparison</h2><p>Reference quality matters</p></div>
+        </div>
+        <ul class="guidance-list">
+          <li>Use clear, well-lit images with the full note visible.</li>
+          <li>Choose references with the same currency and denomination.</li>
+          <li>Adding several trusted examples can make comparisons more useful.</li>
+          <li>Files are processed locally; saved references are stored outside the web folder.</li>
+        </ul>
+        <div class="saved-delete">
+          <h3>Remove a saved set</h3>
+          {% if collections %}
+            <form action="{{ url_for('post_index') }}" method="post">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="action" value="delete">
+              <label>Saved set
+                <select name="collection_id" required>
+                  {% for collection in collections %}
+                    <option value="{{ collection.id }}">{{ collection.currency }} {{ collection.denomination }} · {{ collection['items']|length }} image(s)</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label class="confirm-delete"><input type="checkbox" name="confirm_delete" value="yes" required> Confirm deletion</label>
+              <button class="quiet-button danger-button" type="submit">Delete saved set</button>
+            </form>
+          {% else %}
+            <p>No saved reference sets yet.</p>
+          {% endif %}
+        </div>
+      </aside>
+    </section>
+
+    {% if analysis %}
+      <section class="results" id="results" aria-labelledby="result-title">
+        <div class="results-heading">
+          <div><p class="eyebrow">SCREENING RESULT</p><h2 id="result-title">{{ analysis.result }}</h2></div>
+          <a class="quiet-button download-link" href="{{ url_for('download_report', report_id=analysis.id) }}">Download report</a>
+        </div>
+        <p class="result-summary">{{ analysis.summary }}</p>
+        <div class="result-meta">{{ analysis.currency }} {{ analysis.denomination }} · Best reference: {{ analysis.reference_name }}</div>
+        <section class="quality-panel {% if analysis.quality.issues %}quality-review{% else %}quality-clear{% endif %}" aria-labelledby="quality-title">
+          <div class="quality-heading">
+            <div>
+              <p class="eyebrow">NEW · PHOTO CHECK</p>
+              <h3 id="quality-title">Image quality check</h3>
+            </div>
+            <span class="quality-status">{{ "Review suggested" if analysis.quality.issues else "No obvious issue" }}</span>
+          </div>
+          <p class="quality-summary">{{ analysis.quality.summary }}</p>
+          <div class="quality-metrics">
+            <div class="quality-metric">
+              <span>Original size</span>
+              <strong>{{ analysis.quality.width }} × {{ analysis.quality.height }} px</strong>
+            </div>
+            <div class="quality-metric">
+              <span>Average brightness</span>
+              <strong>{{ "%.0f"|format(analysis.quality.brightness) }} / 255</strong>
+              <meter min="0" max="255" value="{{ analysis.quality.brightness }}" aria-label="Average image brightness"></meter>
+            </div>
+            <div class="quality-metric">
+              <span>Estimated edge detail</span>
+              <strong>{{ "%.1f"|format(analysis.quality.sharpness) }}</strong>
+              <meter min="0" max="200" value="{{ [analysis.quality.sharpness, 200]|min }}" aria-label="Estimated image sharpness"></meter>
+            </div>
+          </div>
+          {% if analysis.quality.issues %}
+            <ul class="quality-issues">
+              {% for issue in analysis.quality.issues %}<li>{{ issue }}</li>{% endfor %}
+            </ul>
+          {% else %}
+            <p class="quality-note">Rough image checks only; these readings do not measure banknote authenticity.</p>
+          {% endif %}
+        </section>
+        <div class="result-grid">
+          <div class="result-card"><span class="metric-label">Reference match</span><strong>{{ "%.1f"|format(analysis.score) }}%</strong></div>
+          <div class="result-card"><span class="metric-label">Matched features</span><strong>{{ analysis.matches }}</strong></div>
+          <div class="result-card"><span class="metric-label">Feature coverage</span><strong>{{ "%.0f"|format(analysis.coverage * 100) }}%</strong></div>
+        </div>
+        <div class="image-comparison">
+          <figure class="processed-image"><figcaption>Contrast-enhanced grayscale</figcaption><img src="{{ url_for('analysis_image', name='enhanced') }}" alt="Contrast-enhanced grayscale note image"></figure>
+          <figure class="processed-image"><figcaption>Detected feature points</figcaption><img src="{{ url_for('analysis_image', name='features') }}" alt="Note image showing detected feature points"></figure>
+        </div>
+        <h3 class="compare-title">Compare note and best reference</h3>
+        <form class="zoom-form" action="{{ url_for('index', _anchor='results') }}" method="get">
+          <label for="zoom">Comparison zoom <span>{{ zoom }}%</span></label>
+          <input id="zoom" type="range" name="zoom" min="50" max="200" step="10" value="{{ zoom }}">
+          <button class="quiet-button" type="submit">Apply zoom</button>
+        </form>
+        <div class="compare-images">
+          <figure><figcaption>Uploaded note</figcaption><div class="compare-frame"><img src="{{ url_for('analysis_image', name='note') }}" alt="Uploaded note" style="width: {{ zoom }}%;"></div></figure>
+          <figure><figcaption>Best matching reference · {{ analysis.reference_name }}</figcaption><div class="compare-frame"><img src="{{ url_for('analysis_image', name='reference') }}" alt="Best matching reference note" style="width: {{ zoom }}%;"></div></figure>
+        </div>
+        <p class="disclaimer"><strong>Important:</strong> This experimental image-matching aid does not authenticate banknotes or inspect official security features. Similarity is not proof of authenticity or counterfeiting. Consult a bank or the relevant issuing authority if you have concerns.</p>
+      </section>
+    {% endif %}
+
+    {% if history %}
+      <section class="history-section" aria-labelledby="history-title">
+        <div class="history-heading">
+          <div><p class="eyebrow">THIS BROWSER SESSION</p><h2 id="history-title">Recent analyses</h2></div>
+          <form action="{{ url_for('post_index') }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <button class="text-button" type="submit" name="action" value="clear-history">Clear history</button>
+          </form>
+        </div>
+        <ol class="history-list">
+          {% for entry in history %}
+            <li>
+              <div><strong>{{ entry.result }}</strong><span>{{ entry.currency }} {{ entry.denomination }} · {{ "%.1f"|format(entry.score) }}% match · {{ entry.matches }} features</span></div>
+              <time>{{ entry.timestamp }}</time>
+              <a class="quiet-button" href="{{ url_for('download_report', report_id=entry.id) }}">Download report</a>
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    {% endif %}
+
+    <section class="method-section" id="how-it-works" aria-labelledby="method-title">
+      <div class="method-heading">
+        <p class="eyebrow">A SIMPLE THREE-STEP PROCESS</p>
+        <h2 id="method-title">See how the comparison works</h2>
+        <p>NoteCheck compares image patterns—not official security features.</p>
+      </div>
+      <div class="method-grid">
+        <article class="method-card"><span class="method-number">01</span><h3>Enhance</h3><p>CLAHE contrast enhancement prepares details for comparison.</p></article>
+        <article class="method-card"><span class="method-number">02</span><h3>Find features</h3><p>ORB keypoints and binary descriptors identify local image patterns.</p></article>
+        <article class="method-card"><span class="method-number">03</span><h3>Compare</h3><p>Mutual Hamming-distance matches are summarized. Weak or competing matches remain inconclusive.</p></article>
+      </div>
+      <a class="guide-link" href="{{ url_for('guide') }}">Read the complete guide <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  <footer><span>NoteCheck</span><span>Your images are processed by this local Python app.</span></footer>
+</body>
+</html>

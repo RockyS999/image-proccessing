@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ code }} · NoteCheck</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <main class="error-page">
+    <p class="eyebrow">NOTECHECK</p>
+    <h1>Unable to complete that request</h1>
+    <p>{{ message }}</p>
+    <a class="analyze-button button-link" href="{{ url_for('index') }}">Return to NoteCheck</a>
+  </main>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="Learn how NoteCheck compares currency-note images and understand its limitations.">
+  <title>How NoteCheck Works</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="NoteCheck home">
+      <span class="brand-mark" aria-hidden="true">N</span><span>NoteCheck</span>
+    </a>
+    <nav class="topbar-nav" aria-label="Main navigation">
+      <a class="guide-nav-cta" href="{{ url_for('index', _anchor='workflow') }}">Analyze a note</a>
+      <span class="local-badge"><span aria-hidden="true"></span> Runs on this device</span>
+    </nav>
+  </header>
+
+  <main class="guide-main">
+    <section class="guide-hero">
+      <p class="eyebrow">A PRACTICAL IMAGE-COMPARISON GUIDE</p>
+      <h1>Understand the comparison.<br><span>Know its limits.</span></h1>
+      <p>NoteCheck looks for shared visual patterns between a note image and reference images you provide. It is an experimental screening aid—not an authentication device.</p>
+      <a class="analyze-button guide-hero-button" href="{{ url_for('index', _anchor='workflow') }}">Start an analysis <span aria-hidden="true">→</span></a>
+      <div class="guide-hero-note"><span class="status-dot"></span> Images are processed by the local Python app.</div>
+    </section>
+
+    <section class="guide-process" aria-labelledby="process-title">
+      <div class="guide-section-heading">
+        <p class="eyebrow">THE THREE STEPS</p>
+        <h2 id="process-title">From image to comparison</h2>
+      </div>
+      <div class="guide-step-grid">
+        <article class="guide-step-card">
+          <span class="guide-step-number">01</span>
+          <h3>Prepare the image</h3>
+          <p>The app resizes the note for consistent processing, converts it to grayscale, and applies CLAHE contrast enhancement.</p>
+        </article>
+        <article class="guide-step-card">
+          <span class="guide-step-number">02</span>
+          <h3>Find visual features</h3>
+          <p>ORB detects distinctive local points and creates compact binary descriptors around them. These are image patterns, not banknote security checks.</p>
+        </article>
+        <article class="guide-step-card">
+          <span class="guide-step-number">03</span>
+          <h3>Compare references</h3>
+          <p>Hamming-distance matching and mutual checks estimate how closely the note resembles each reference. Weak or competing matches stay inconclusive.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="guide-info-grid" aria-label="Image tips and local data">
+      <article class="guide-info-card">
+        <p class="eyebrow">BETTER INPUTS</p>
+        <h2>Help the comparison</h2>
+        <ul class="guide-checklist">
+          <li>Photograph the whole note in even, bright light.</li>
+          <li>Keep the camera steady and the note in focus.</li>
+          <li>Use references with the same currency and denomination.</li>
+          <li>Include several genuine examples when available.</li>
+          <li>Avoid glare, heavy shadows, folds, and strong perspective.</li>
+        </ul>
+      </article>
+      <article class="guide-info-card">
+        <p class="eyebrow">LOCAL BY DESIGN</p>
+        <h2>Your images stay here</h2>
+        <p>The Python app processes uploads on the computer where it is running. Saved references and temporary previews are kept outside the web folder; they are not sent to an external recognition service.</p>
+        <p>Use the app’s controls to delete saved reference sets and clear the current session’s analysis history and previews.</p>
+      </article>
+    </section>
+
+    <section class="guide-warning" aria-labelledby="limits-title">
+      <span class="guide-warning-icon" aria-hidden="true">!</span>
+      <div>
+        <p class="eyebrow">IMPORTANT LIMITATION</p>
+        <h2 id="limits-title">A visual match cannot prove a note is genuine.</h2>
+        <p>NoteCheck does not inspect watermarks, security threads, inks, tactile features, ultraviolet responses, or issuing-bank records. A counterfeit may resemble a reference, and a genuine note may look different because of wear, lighting, or camera angle. Verify notes using official guidance or ask a bank or the issuing authority.</p>
+      </div>
+    </section>
+
+    <div class="guide-footer-action">
+      <p>Ready to compare a note with your own references?</p>
+      <a class="quiet-button" href="{{ url_for('index', _anchor='workflow') }}">Return to NoteCheck</a>
+    </div>
+  </main>
+
+  <footer><span>NoteCheck</span><span>Experimental image screening · not an authentication service</span></footer>
+</body>
+</html>
